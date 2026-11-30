@@ -75,6 +75,7 @@
   [hidden] { display:none !important; }
   @media (pointer:coarse) { button, select, input:not([type=checkbox]):not([type=radio]) { min-height:44px !important; } button { min-width:44px; } input[type=checkbox], input[type=radio] { min-width:22px; min-height:22px; } }
   @media print { header, .noprint, #home, .card:not(#results) { display:none !important; } body { background:#fff; } #results { border:none; padding:0; } #report { border:none; padding:0; } }
+#results.lp #report,#results.lp .rpg{font-size:140%;line-height:1.7}
 </style>
 <script>
 /* browser check (ES5 on purpose): warns instead of showing a blank page on very old browsers */
@@ -258,6 +259,15 @@
           <button class="primary" id="rp-word">Download Word (.docx)</button>
           <button id="rp-print">Print…</button>
           <button id="rp-copy">Copy text</button>
+          <button class="primary" id="rp-page">Download illustrated page (.html)</button>
+          <span class="muted" style="width:100%;margin-top:4px">Share with others:</span>
+          <button id="rp-staff">Staff profile (1 page)</button>
+          <button id="rp-parent">Parent summary</button>
+          <button id="rp-child">About me (for the child)</button>
+          <button id="rp-school">School version (no family details)</button>
+          <button id="rp-one">Copy one-line summary</button>
+          <button id="rp-tone">Check wording</button>
+          <button id="rp-big">Large text</button>
           <button id="rp-csv">Download item data (CSV)</button>
           <button class="primary" id="rp-pack">Save case file (questions, answers and report)</button>
           <button id="rp-mail">Email case file…</button>
@@ -268,7 +278,9 @@
           <button class="bad" id="rp-del">Delete this session</button>
         </div>
         <p class="muted noprint" style="margin:0 0 8px">The report below is editable: click in it to change any wording before you print or download it. Rebuilding resets your edits.</p>
+        <div id="rhead" class="rpg"></div>
         <div id="report" contenteditable="true" spellcheck="true"></div>
+        <div id="rvis" class="rpg"></div>
       </div>
     </section>
   </div>
@@ -283,6 +295,8 @@
 <script src="video.js"></script>
 <script src="conclusions.js"></script>
 <script src="reportexport.js"></script>
+<script src="reportpage.js"></script>
+<script src="reportviews.js"></script>
 <script>
 window.__popsLoaded = true;
 function copyText(t) {
@@ -1487,7 +1501,7 @@ const RCSS = `.rpt{font-family:Arial,Helvetica,sans-serif;color:#10203a;font-siz
 .rpt h2{color:#0e6f66;font-size:14pt;border-bottom:2px solid #0e6f66;padding-bottom:2pt;margin:16pt 0 6pt}
 .rpt h3{color:#16305a;font-size:12pt;margin:10pt 0 4pt}
 .rpt table{border-collapse:collapse;width:100%;margin:6pt 0}.rpt th,.rpt td{border:1px solid #9fb2c3;padding:4pt 6pt;text-align:left;vertical-align:top;font-size:10pt}
-.rpt th{background:#e3edf7}.rpt .note{color:#2b4057;font-size:9.5pt}.rpt ul{margin:4pt 0 4pt 18pt;padding:0}.rpt .sig{margin-top:14pt}.rpt .ft{margin-top:18pt;border-top:1px solid #9fb2c3;padding-top:6pt;font-size:9pt;color:#2b4057}`;
+.rpt th{background:#e3edf7}.rpt .note{color:#2b4057;font-size:9.5pt}.rpt ul{margin:4pt 0 4pt 18pt;padding:0}.rpt .means{background:#eeeaf8;padding:6pt 10pt;margin:8pt 0}.rpt .means h3{margin-top:2pt}.rpt .sig{margin-top:14pt}.rpt .ft{margin-top:18pt;border-top:1px solid #9fb2c3;padding-top:6pt;font-size:9pt;color:#2b4057}`;
 
 function table(head, rows) { return `<table><thead><tr>${head.map(x => `<th>${E(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${E(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
 
@@ -1856,17 +1870,17 @@ function conclusionSections(SM, conf) {
   const r = window.POPSCON.build(buildProfile(SM, conf)), name = firstName() || "the child", a = sessionAge(), cy = childYear();
   const ageTxt = a ? ageText(a) : null, yrTxt = (S.setup || {}).year_name && cy != null ? S.setup.year_name : null;
   let h = "";
-  h += `<h2>Summary of strengths and difficulties</h2>`;
   if (r.flags.length) h += `<p class="note">${r.flags.map(E).join(" ")}</p>`;
   h += `<h3>Strengths</h3>${r.strengths.length ? listHtml(r.strengths) : "<p>No clear strengths stood out on these activities. [Add strengths you observed.]</p>"}`;
   h += `<h3>Difficulties</h3>${r.difficulties.length ? listHtml(r.difficulties) : "<p>No clear difficulties stood out on these activities.</p>"}`;
-  h += `<h2>Conclusions and implications for learning</h2><p class="note">Drafted from the results above for the psychologist to review and edit. The activities are informal, so these are working hypotheses and not diagnoses.</p>`;
+  h += `<p class="note">Drafted from the results above for the psychologist to review and edit. The activities are informal, so these are working hypotheses and not diagnoses.</p>`;
   h += `<h3>Conclusions</h3>${r.conclusions.length ? listHtml(r.conclusions) : "<p>[Add your conclusions.]</p>"}`;
   if (r.implications.length) h += `<h3>Implications for learning</h3>${listHtml(r.implications)}`;
-  h += `<h2>Suggestions for school: support and remediation</h2><p class="note">These suggestions are matched to ${E(name)}'s ${ageTxt ? "age (" + E(ageTxt) + ")" : ""}${ageTxt && (yrTxt || r.phase !== "unknown") ? " and " : ""}${yrTxt ? "year group (" + E(yrTxt) + (r.phase !== "unknown" ? ", " + E(r.phaseName) : "") + ")" : (r.phase !== "unknown" ? E(r.phaseName) : "")}, and to this profile. They are ideas for the school to consider and adapt using its own knowledge of ${E(name)}, not a statutory provision plan. Evidence for the approaches can be checked in the Education Endowment Foundation guidance and Teaching and Learning Toolkit.</p>`;
+  const interp = h; h = "";
+  h += `<p class="note">These suggestions are matched to ${E(name)}'s ${ageTxt ? "age (" + E(ageTxt) + ")" : ""}${ageTxt && (yrTxt || r.phase !== "unknown") ? " and " : ""}${yrTxt ? "year group (" + E(yrTxt) + (r.phase !== "unknown" ? ", " + E(r.phaseName) : "") + ")" : (r.phase !== "unknown" ? E(r.phaseName) : "")}, and to this profile. They are ideas for the school to consider and adapt using its own knowledge of ${E(name)}, not a statutory provision plan. Evidence for the approaches can be checked in the Education Endowment Foundation guidance and Teaching and Learning Toolkit.</p>`;
   const g = [["In the classroom (for all staff)", r.support.universal], ["Targeted intervention", r.support.targeted], ["Monitoring and further assessment", r.support.monitoring], ["Home and school together", r.support.home]];
   g.forEach(([t, arr]) => { if (arr.length) h += `<h3>${E(t)}</h3>${listHtml(arr)}`; });
-  return h;
+  return { interp, recs: h };
 }
 
 function buildReport() {
@@ -1874,18 +1888,24 @@ function buildReport() {
   const SM = {}; PLAN.forEach(k => { SM[k] = summarise(k); });
   const setup = S.setup || {}, date = new Date(S.started_at || S.created_at).toLocaleDateString("en-GB", { dateStyle: "long" }), bio = getBio();
   let html = `<div class="rpt"><style>${RCSS}</style>`;
-  html += `<p style="text-align:left;margin:0 0 8pt"><img src="${REPORT_LOGO}" alt="Positive Outcomes Psychology Service" width="170" style="width:170px;height:auto"></p><h1>Remote assessment report</h1><p class="sub">${E(user.practice || "Educational psychology")}: informal, curriculum-referenced activities</p>`;
+  html += `<p style="text-align:left;margin:0 0 8pt"><img src="${REPORT_LOGO}" alt="Positive Outcomes Psychology Service" width="170" style="width:170px;height:auto"></p><h1>Full assessment report: ${E(firstName() || S.child_ref)}</h1><p class="sub">${E(user.practice || "Educational psychology")}: informal, curriculum-referenced activities. Confidential.</p>`;
+  html += `<p>This report brings together everything recorded in ${E(firstName() || "the child")}'s remote assessment on ${E(date)}. It explains why the assessment was carried out, the conditions under which it took place, what ${E(firstName() || "the child")} was asked to do, what was achieved, and what the results suggest about strengths and difficulties. It ends with specific recommendations and accommodations.</p>`;
+  const px = pageCtx(); html += `<div class="means"><b>In one line:</b> ${E(window.POPSVIEWS.oneLine(px))}</div>`;
   html += table(["Item", "Detail"], [...(bio.first || bio.last ? [["Name", [bio.first, bio.last].filter(Boolean).join(" ")]] : []), ["Child reference", S.child_ref], ...(bio.school ? [["School or setting", bio.school]] : []), ...(bio.teacher ? [["Class teacher or SENCo", bio.teacher]] : []), ["Date of birth", setup.dob ? new Date(setup.dob + "T00:00:00").toLocaleDateString("en-GB", { dateStyle: "long" }) : "not recorded"], ["Age at assessment", sessionAge() ? ageText(sessionAge()) : "not recorded"], ["Year group (if recorded)", setup.year_name && setup.year_group !== "" ? setup.year_name : "not recorded"], ["Date", date], ["Assessor", [bio.assessor || user.display_name, bio.role].filter(Boolean).join(", ")],
     ["How it was given", "Remotely, assessor-led, over a video call. The child saw items on their own device."], ["Child's device", setup.device || "not recorded"], ["Video call and sound", setup.connection || "not recorded"], ["Quiet space", setup.quiet || "not recorded"], ["Adult present", setup.adult || "not recorded"], ["Other notes on the setting", setup.notes || "none"], ["Test form", "Form " + (setup.form || "A")], ["English as an additional language", setup.eal ? (setup.eal === "eal-new" ? "Yes, new to English" : "Yes") + (setup.lang ? " (" + setup.lang + ")" : "") : "No / not known"], ["Child on the day", setup.state || "not recorded"], ["Sound check at start", ({ ok: "Passed", poor: "Not clear", skipped: "Skipped" })[setup.audio_check] || "not done"]]);
-  if (bio.reason || bio.background || bio.views || bio.parent) {
-    html += `<h2>Background and reason for assessment</h2>`;
-    [["Reason for the assessment", bio.reason], ["Background information", bio.background], ["The child's views", bio.views], ["Parent or carer views", bio.parent]].forEach(([t, v]) => { if (v) html += `<h3>${E(t)}</h3>` + v.split(/\n+/).map(x => `<p>${E(x)}</p>`).join(""); });
-  }
-  const given = PLAN.filter(k => SM[k].attempted).map(k => TESTS[k].title.replace(/ \(.*$/, "").toLowerCase());
-  html += `<h2>Purpose and conditions</h2><p>The activities selected for this child were: ${E(given.length ? given.join("; ") : "none")}. They gave an informal picture of the child's skills in these areas, and only the activities that were given are reported. The items were written by POPS UK and are not part of a published test. They were given remotely, so sound quality, the device and the setting may have affected performance. Where published norms exist (one-minute reading and digit span) approximate equivalents are given and labelled as such; otherwise no standard scores, percentiles or reading ages have been calculated, and the results should be read alongside other evidence.</p>`;
-
-  html += confidenceSection(SM);
-  html += `<h2>Summary of results</h2>`;
+  const nm = firstName() || "the child", dm = x => x.replace("<h2>", "<h3>").replace("</h2>", "</h3>"), them = nm === "the child" ? "the child's" : nm + "'s";
+  const given = PLAN.filter(k => SM[k].attempted);
+  html += `<h2>1. Purpose of the assessment</h2><p>The assessment gave an informal, curriculum-referenced picture of ${E(them)} current skills in the areas listed in section 3. The aim was to identify what ${E(nm)} can do securely, where learning is less secure, and what kind of support is likely to help. The results are intended to inform planning by the school and family, and to raise questions for further assessment where appropriate. The activities were written by POPS UK and are not a published or standardised test. They are not a diagnostic assessment and cannot, on their own, identify or rule out dyslexia, dyscalculia or any other specific learning difficulty.</p>`;
+  html += window.POPSVIEWS.means(px);
+  [["Reason for the assessment", bio.reason], ["Background information", bio.background], ["The child's views", bio.views], ["Parent or carer views", bio.parent]].forEach(([t, v]) => { if (v) html += `<div${t === "Reason for the assessment" ? "" : ' data-private="1"'}><h3>${E(t)}</h3>` + v.split(/\n+/).map(x => `<p>${E(x)}</p>`).join("") + "</div>"; });
+  const sc = ({ ok: "was passed", poor: "was not clear", skipped: "was skipped" })[setup.audio_check];
+  html += `<h2>2. Conditions of the assessment and observations</h2><p>The assessment was given remotely by ${E([bio.assessor || user.display_name, bio.role].filter(Boolean).join(", ") || "the assessor")} over a video call. The assessor led the session and ${E(nm)} saw the items on their own ${E((setup.device || "device").toLowerCase())}. The video call and sound were ${E((setup.connection || "not recorded").toLowerCase())}${sc ? ", the sound check at the start " + sc : ""}, and the space was ${setup.quiet ? E(({ Yes: "quiet", Mostly: "mostly quiet", No: "not quiet" })[setup.quiet] || setup.quiet.toLowerCase()) : "not recorded"}. Adult with the child: ${E((setup.adult || "not recorded").toLowerCase())}. ${setup.notes ? E(setup.notes) + " " : ""}${setup.state ? E(nm) + " was " + E(setup.state.toLowerCase()) + " on the day. " : ""}${setup.eal ? "English is an additional language" + (setup.lang ? " (" + E(setup.lang) + ")" : "") + (setup.eal === "eal-new" ? " and the child is new to English" : "") + ". " : "English is not recorded as an additional language. "}Form ${E(setup.form || "A")} of the activities was used.</p>`;
+  html += dm(confidenceSection(SM));
+  html += `<h3>Observations during the session</h3>` + (bio.obs ? bio.obs.split(/\n+/).map(x => `<p>${E(x)}</p>`).join("") : `<p>[Add your observations here: engagement, attention, effort, strategies used, anxiety or fatigue, any help from an adult, technical problems.]</p>`);
+  html += `<h2>3. What was done</h2><p>${E(nm)} completed the following activities, and only these are reported:</p><ul>${given.map(k => { const d = (window.POPSRPT.desc[k] || [])[2]; return `<li><b>${E(TESTS[k].title.replace(/ \(.*$/, ""))}</b>${d ? ": " + E(d.replace(/\{n\}/g, nm)) : ""} (${SM[k].attempted}${SM[k].total ? " of " + SM[k].total : ""} items attempted)</li>`; }).join("")}</ul><p>Graded activities moved up through year-group levels until accuracy fell. A level was counted as secure when at least 80% of items were correct for words and mathematics, and 75% for nonwords, spelling and comprehension. Levels describe the curriculum level of the material managed, not age.</p>`;
+  html += `<h2>4. Results</h2>`;
+  PLAN.forEach(k => { if (!SM[k].attempted) return; const kd = SM[k].kind; html += dm(kd === "span" ? spanSection(k, SM[k]) : (kd === "ran" ? ranSection(k, SM[k]) : (kd === "letter" ? letterSection(k, SM[k]) : kd === "numid" ? numidSection(k, SM[k]) : (kd === "pa" ? paSection(k, SM[k]) : kd === "dots" ? dotsSection(k, SM[k]) : kd === "cmp" ? cmpSection(k, SM[k]) : (kd === "fluency" ? fluencySection(k, SM[k]) : gradedSection(k, SM[k])))))); });
+  html += `<h3>Summary of results</h3>`;
   const sumRows = [];
   PLAN.forEach(k => { const sm = SM[k]; if (!sm.attempted) return;
     if (sm.kind === "numid") sumRows.push(["Maths, reading numbers", `Numbers 0 to 10: ${sm.p1.c} of ${sm.p1.n}; numbers 11 to 100: ${sm.p2.c} of ${sm.p2.n}`, sm.rev ? `${sm.rev} reversal${sm.rev > 1 ? "s" : ""}` : "", "No age band (informal; no norms)"]);
@@ -1901,18 +1921,17 @@ function buildReport() {
   html += aeOn() ? table(["Activity", "Score", "Highest level / span", "Approximate age band"], sumRows) : table(["Activity", "Score", "Level estimate (80% confidence)"], sumRows.map(r => r.slice(0, 3)));
   html += `<p class="note">Year groups and ages describe the curriculum level of the material the child managed, not the child's age. Levels for the graded activities are explained in the appendix.</p>`;
 
-  PLAN.forEach(k => { if (!SM[k].attempted) return; const kd = SM[k].kind; html += kd === "span" ? spanSection(k, SM[k]) : (kd === "ran" ? ranSection(k, SM[k]) : (kd === "letter" ? letterSection(k, SM[k]) : kd === "numid" ? numidSection(k, SM[k]) : (kd === "pa" ? paSection(k, SM[k]) : kd === "dots" ? dotsSection(k, SM[k]) : kd === "cmp" ? cmpSection(k, SM[k]) : (kd === "fluency" ? fluencySection(k, SM[k]) : gradedSection(k, SM[k]))))); });
-
   const wm = spanNarrative(SM), cmp = compareNarrative(SM);
   if (wm.length || cmp.length) {
-    html += `<h2>Patterns across the activities</h2>`;
-    if (wm.length) html += `<h3>Working memory</h3><ul>${wm.map(x => `<li>${E(x)}</li>`).join("")}</ul>`;
-    if (cmp.length) html += `<h3>Reading, listening and mathematics</h3><ul>${cmp.map(x => `<li>${E(x)}</li>`).join("")}</ul>`;
+    html += `<h3>Patterns across the activities</h3>`;
+    if (wm.length) html += `<h4>Working memory</h4><ul>${wm.map(x => `<li>${E(x)}</li>`).join("")}</ul>`;
+    if (cmp.length) html += `<h4>Reading, listening and mathematics</h4><ul>${cmp.map(x => `<li>${E(x)}</li>`).join("")}</ul>`;
   }
-  html += retestSection(SM);
-  html += `<h2>Observations during the session</h2>` + (bio.obs ? bio.obs.split(/\n+/).map(x => `<p>${E(x)}</p>`).join("") : `<p>[Add your observations here: engagement, attention, effort, strategies used, anxiety or fatigue, any help from an adult, technical problems.]</p>`);
-  html += conclusionSections(SM, confidenceAssess(SM));
-  html += `<h2>Limits of this assessment</h2><p class="note">These activities are informal and criterion-referenced. They are not standardised. Approximate age and rate equivalents for one-minute reading and digit span come from published norms gathered on other populations and passages, and are indicative only. Rapid naming, nonword reading, spelling, open comprehension and phonological awareness have no norms in this tool, and timings are taken by the assessor over a video call so they are approximate. The results can show where a child is working and can raise questions for further assessment, but they cannot on their own identify or rule out dyslexia or any other specific learning difficulty.</p>`;
+  html += dm(retestSection(SM));
+  const cs = conclusionSections(SM, confidenceAssess(SM));
+  html += `<h2>5. Interpretation: strengths and difficulties</h2>` + cs.interp + window.POPSVIEWS.classroom(px);
+  html += `<h2>6. Recommendations and accommodations</h2>` + window.POPSVIEWS.actionPlan(px) + cs.recs;
+  html += `<h2>7. Limits of this report</h2><p class="note">These activities are informal and criterion-referenced. They are not standardised. Approximate age and rate equivalents for one-minute reading and digit span come from published norms gathered on other populations and passages, and are indicative only. Rapid naming, nonword reading, spelling, open comprehension and phonological awareness have no norms in this tool, and timings are taken by the assessor over a video call so they are approximate. The results can show where a child is working and can raise questions for further assessment, but they cannot on their own identify or rule out dyslexia or any other specific learning difficulty.</p>`;
   html += `<div class="sig"><p><strong>${E(bio.assessor || user.display_name || "")}</strong>${bio.role ? "<br>" + E(bio.role) : ""}${user.practice ? "<br>" + E(user.practice) : ""}${bio.hcpc ? "<br>HCPC registration: " + E(bio.hcpc) : ""}<br>${E(date)}</p></div>`;
   html += `<h2>Appendix: how the levels were assigned</h2><p class="note">Word reading items (Reception to Year 6, one year group per level) come from the phonics progression and the statutory word lists in Appendix 1 of the National Curriculum English programmes of study (Year 1 and 2 common exception words; Years 3 and 4; Years 5 and 6). The DfE gives one list for each pair of years, so the split within a pair is approximate. Above Year 6 there is no statutory list, so each of Years 7 to 11 is a band set by word frequency and spelling difficulty and is indicative only. Reading and listening passages were placed by readability (Flesch-Kincaid grade, with England year taken as US grade plus one), sentence length, vocabulary frequency and the KS1 and KS2 reading content domains (2a vocabulary, 2b retrieval, 2d inference). Mathematics items for Years 1 to 6 follow the year-by-year National Curriculum programmes of study. Key Stage 3 is a single programme with no year split, so Years 7 to 9 follow typical schemes of work and are indicative only. Typical ages are those of pupils in that year group in England (for example Year 4 is age 8 to 9). Digit and word span results have no age conversion in this informal version: forward and backward span increase with age through childhood and adolescence.</p>`;
   html += `<h3>Level estimates and confidence</h3><p class="note">For each graded activity the level estimate is the highest level at which the child reached the accuracy threshold. Because each level has only a small number of items, the report gives a confidence range (an 80% Wilson interval on each level's accuracy) and describes a level as "secure" only when the lower end of that range also reaches the threshold. Where the evidence was borderline, up to four extra items were given at each of up to three levels near the boundary. The item difficulties and thresholds were set by the authors from curriculum sources and have not yet been empirically calibrated; they will be refined when enough anonymised data have been analysed.</p>`;
@@ -1922,7 +1941,45 @@ function buildReport() {
   html += `<div class="ft">Prepared by ${E(bio.assessor || user.display_name || "")}${user.practice ? ", " + E(user.practice) : ""}. POPS Assess&trade; assessment items and report format &copy; ${new Date().getFullYear()} Positive Outcomes Psychology Services Ltd (POPS UK). All rights reserved. POPS Assess and the POPS UK logo are trademarks of Positive Outcomes Psychology Services Ltd, used under licence. Informal assessment: not a standardised test.</div></div>`;
   const ai = html.indexOf("<h2>Appendix"), main = ai < 0 ? html : html.slice(0, ai), rest = ai < 0 ? "" : html.slice(ai);
   $("report").innerHTML = personalise(main, firstName()) + rest;
+  renderPage();
 }
+function pageCtx() {
+  const SM = {}; PLAN.forEach(k => { SM[k] = summarise(k); });
+  const setup = S.setup || {}, bio = getBio(), name = firstName() || S.child_ref, conf = confidenceAssess(SM);
+  const r = window.POPSCON.build(buildProfile(SM, conf)), pers = t => personalise(">" + t + "<", firstName()).slice(1, -1);
+  const profile = buildProfile(SM, conf), ageT = sessionAge() ? ageText(sessionAge()) : "";
+  return { SM, plan: PLAN, name, r, pers, LV, profile, ageTxt: ageT, form: setup.form || "A", views: bio.views || "", yearName: setup.year_name && setup.year_group !== "" ? setup.year_name : "", dateStr: new Date(S.started_at || S.created_at).toLocaleDateString("en-GB", { dateStyle: "long" }), assessor: [bio.assessor || user.display_name, bio.role].filter(Boolean).join(", "), email: "popsUKoffice@gmail.com" };
+}
+function renderPage() {
+  try {
+    if (!document.getElementById("rpg-css")) { const st = document.createElement("style"); st.id = "rpg-css"; st.textContent = window.POPSRPT.css; document.head.appendChild(st); }
+    const x = pageCtx(); $("rhead").innerHTML = window.POPSRPT.head(x); $("rvis").innerHTML = window.POPSRPT.visual(x) + window.POPSRPT.foot(x);
+    $("rhead").querySelectorAll(".nav a").forEach(a => { if (a.getAttribute("href") === "#rpg-report") a.setAttribute("href", "#report"); });
+  } catch (e) { $("rhead").innerHTML = ""; $("rvis").innerHTML = ""; console.warn("illustrated page failed", e); }
+}
+$("rp-page").onclick = () => { try { const x = pageCtx(); download(new Blob([window.POPSRPT.page(x, $("report").innerHTML, RCSS)], { type: "text/html" }), reportBase() + "-illustrated.html"); } catch (e) { alert("The illustrated page could not be created: " + e.message); } };
+function viewDoc(kind) {
+  try {
+    const x = pageCtx(), V = window.POPSVIEWS, b = getBio(), opt = { logo: REPORT_LOGO, footer: `Prepared by ${x.assessor || ""}${user.practice ? ", " + user.practice : ""}. Positive Outcomes Psychology Services Ltd (POPS UK). Informal assessment: not a standardised test or a diagnosis.` };
+    if (kind === "school") { const d = document.createElement("div"); d.innerHTML = $("report").innerHTML; d.querySelectorAll("[data-private]").forEach(e => e.remove()); download(new Blob([window.POPSRPT.page(x, d.innerHTML, RCSS)], { type: "text/html" }), reportBase() + "-school-version.html"); return; }
+    const body = V[kind](x), nm = { staff: "staff-profile", parent: "parent-summary", child: "about-me" }[kind];
+    download(new Blob([V.doc(x.name + ": " + nm.replace("-", " "), body, opt)], { type: "text/html" }), reportBase() + "-" + nm + ".html");
+  } catch (e) { alert("Could not create this page: " + e.message); }
+}
+$("rp-staff").onclick = () => viewDoc("staff"); $("rp-parent").onclick = () => viewDoc("parent"); $("rp-child").onclick = () => viewDoc("child"); $("rp-school").onclick = () => viewDoc("school");
+$("rp-one").onclick = () => copyText(window.POPSVIEWS.oneLine(pageCtx()));
+$("rp-big").onclick = () => { const on = $("results").classList.toggle("lp"); $("rp-big").textContent = on ? "Normal text" : "Large text"; };
+$("rp-tone").onclick = () => {
+  const V = window.POPSVIEWS, found = V.toneScan($("report").innerText);
+  if (!found.length) { alert("No wording flagged. The report already uses gentle, neutral wording."); return; }
+  const fixable = found.filter(f => f.fix).length;
+  const msg = found.map(f => `"${f.phrase}" (${f.n}): ${f.fix ? "change to \"" + f.to + "\"" : f.to}`).join("\n");
+  if (fixable && confirm("Wording that could be gentler:\n\n" + msg + "\n\nApply the automatic replacements now? (The others you can reword yourself.) This changes the report text.")) {
+    const w = document.createTreeWalker($("report"), NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => { const t = V.toneFix(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; });
+    saveReport();
+  } else if (!fixable) alert("Wording to review:\n\n" + msg);
+};
 let repTimer = null;
 async function saveReport() {
   if (!S || isPV() || S.status !== "ended") return;
@@ -1934,7 +1991,7 @@ async function saveReport() {
 }
 function loadOrBuildReport() {
   const saved = (S.setup || {}).report_html;
-  if (saved) { $("report").innerHTML = saved; savedNow(true); $("savestat").textContent = "✓ Your saved report edits were restored"; } else buildReport();
+  if (saved) { $("report").innerHTML = saved; renderPage(); savedNow(true); $("savestat").textContent = "✓ Your saved report edits were restored"; } else buildReport();
 }
 $("report").addEventListener("input", () => { clearTimeout(repTimer); $("savestat").textContent = "Saving…"; repTimer = setTimeout(saveReport, 1500); });
 
