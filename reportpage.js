@@ -58,7 +58,11 @@
   var pctN = function (c, n) { return n ? Math.round(100 * c / n) : 0; };
   var bar = function (label, c, n, opt) {
     opt = opt || {}; var p = opt.pct != null ? opt.pct : pctN(c, n);
-    return '<div class="m"><span>' + E(label) + '</span><b>' + (opt.txt || (c + "/" + n)) + '</b><span class="track' + (opt.chance ? " chance" : "") + '"><i style="--pct:' + Math.max(0, Math.min(100, p)) + '%"></i></span></div>';
+    return { label: label, txt: opt.txt || (c + "/" + n), pct: Math.max(0, Math.min(100, p)), chance: !!opt.chance };
+  };
+  var rowHtml = function (r) {
+    if (r.head) return '<div class="t">' + E(r.head) + "</div>";
+    return '<div class="m"><span>' + E(r.label) + "</span><b>" + E(r.txt) + '</b><span class="track' + (r.chance ? " chance" : "") + '"><i style="--pct:' + r.pct + '%"></i></span></div>';
   };
 
   /* bars, headline and one factual "what we learned" line per kind */
@@ -101,62 +105,72 @@
     } else {
       big = [sm.correct + " of " + sm.attempted, "Correct, of those attempted"];
       Object.keys(sm.byLevel || {}).sort(function (a, b) { return a - b; }).forEach(function (l) { var o = sm.byLevel[l]; if (o.a) rows.push(bar(yl(l), o.c, o.a)); });
-      var sk = sm.bySkill || {}, ks = Object.keys(sk).filter(function (x) { return x !== "other"; }); if (ks.length > 1) { rows.push('<div class="t">By type of item</div>'); ks.forEach(function (x) { rows.push(bar(x.charAt(0).toUpperCase() + x.slice(1), sk[x].c, sk[x].n)); }); }
+      var sk = sm.bySkill || {}, ks = Object.keys(sk).filter(function (x) { return x !== "other"; }); if (ks.length > 1) { rows.push({ head: "By type of item" }); ks.forEach(function (x) { rows.push(bar(x.charAt(0).toUpperCase() + x.slice(1), sk[x].c, sk[x].n)); }); }
       learned = sm.sec ? name + " was secure at " + sm.sec.year_label + (sm.emg ? ", with " + sm.emg.year_label + " emerging" : "") + (sm.probed ? "" : ". Estimates based on few items are provisional") + "." : name + " did not reach the accuracy needed for a secure level on these items.";
     }
     return { rows: rows, big: big, learned: learned, title: title, chance: chance };
   }
 
-  function visual(x) {
-    var n = x.name, sub = function (s) { return E(s.replace(/\{n\}/g, n)); }, h = "";
-    var order = ["alpha", "word", "nonword", "spell", "fluency", "pa_blend", "pa_seg", "pa_elis", "pa_iso", "comp", "comp_open", "listen", "dsf", "dsb", "wsf", "ran", "numid", "maths", "numer_sub", "numer_cmp"];
-    var ks = order.filter(function (k) { return x.SM[k] && x.SM[k].attempted && DESC[k]; });
+  var ORDER = ["alpha", "word", "nonword", "spell", "fluency", "pa_blend", "pa_seg", "pa_elis", "pa_iso", "comp", "comp_open", "listen", "dsf", "dsb", "wsf", "ran", "numid", "maths", "numer_sub", "numer_cmp"];
+  function model(x) {
+    var n = x.name, sub = function (s) { return s.replace(/\{n\}/g, n); };
+    var ks = ORDER.filter(function (k) { return x.SM[k] && x.SM[k].attempted && DESC[k]; });
     x.plan.forEach(function (k) { if (ks.indexOf(k) < 0 && x.SM[k] && x.SM[k].attempted && DESC[k]) ks.push(k); });
     var r = x.r || { strengths: [], difficulties: [], support: { universal: [], targeted: [], monitoring: [], home: [] } };
     var first = function (a, i) { return (a || [])[i || 0] || ""; };
     var glance = [["teal", "What is going well", first(r.strengths) || "Strengths are described in the full report.", first(r.strengths, 1)],
       ["amber", "What needs most attention", first(r.difficulties) || "No clear difficulty stood out on these activities.", first(r.difficulties, 1)],
-      ["violet", "What helps most", first(r.support.targeted) || first(r.support.universal) || "Suggestions are in the full report.", first(r.support.targeted) ? first(r.support.universal) : first(r.support.universal, 1)]];
-    glance[2][3] = glance[2][3] === glance[2][2] ? "" : glance[2][3];
-    h += '<section class="sec" id="rpg-glance"><h2>What to take from the assessment</h2><p class="lead">The findings describe ' + E(n) + "'s performance on informal tasks during one session. They are useful for planning teaching and support.</p><div class=\"grid3\">" +
-      glance.map(function (g) { return '<div class="card tone-' + g[0] + '"><h3>' + g[1] + "</h3><p>" + E(x.pers(g[2])) + "</p>" + (g[3] ? "<p class=\"hint\">" + E(x.pers(g[3])) + "</p>" : "") + "</div>"; }).join("") + "</div></section>";
-    h += '<section class="sec" id="rpg-pictures"><h2>Results in pictures</h2><p class="lead">What each task tested, why it was included and what ' + E(n) + "'s results suggest. The bars show raw scores or timings from informal activities.</p><div class=\"grid2\">";
-    ks.forEach(function (k) {
-      var d = DESC[k], sm = x.SM[k], f = facts(k, sm, x.LV, n), tone = TONE[d[0]] || "teal";
-      h += '<div class="card tone-' + tone + '"><div class="cardhead"><div><div class="cat">' + E(d[0]) + "</div><h3>" + E(d[1]) + '</h3></div><div class="big"><b>' + E(f.big[0]) + "</b><span>" + E(f.big[1]) + "</span></div></div>" +
-        '<div class="qa"><div><b>What ' + E(n) + ' did</b><span>' + sub(d[2]) + '</span></div><div><b>Why we asked</b><span>' + sub(d[3]) + '</span></div><div><b>What we learned</b><span>' + E(f.learned) + "</span></div></div>" +
-        '<div class="bars"><div class="t">' + E(f.title) + "</div>" + f.rows.join("") + "</div>" +
-        '<div class="helps"><b>What helps</b> ' + sub(d[4]) + "</div></div>";
+      ["violet", "What helps most", first(r.support.targeted) || first(r.support.universal) || "Suggestions are in the full report.", first(r.support.targeted) ? first(r.support.universal) : first(r.support.universal, 1)]]
+      .map(function (g) { var h = x.pers(g[3]); return { tone: g[0], title: g[1], text: x.pers(g[2]), hint: h === x.pers(g[2]) ? "" : h }; });
+    var cards = ks.map(function (k) {
+      var d = DESC[k], f = facts(k, x.SM[k], x.LV, n);
+      return { tone: TONE[d[0]] || "teal", cat: d[0], title: d[1], big: f.big, qa: [["What " + n + " did", sub(d[2])], ["Why we asked", sub(d[3])], ["What we learned", f.learned]], barsTitle: f.title, rows: f.rows, helps: sub(d[4]) };
+    });
+    var sp = r.support, helps = [["At school", "teal", sp.targeted], ["In lessons", "violet", sp.universal], ["At home", "amber", sp.home], ["At review", "teal", sp.monitoring]]
+      .filter(function (c) { return c[2] && c[2].length; }).map(function (c) { return { title: c[0], tone: c[1], items: c[2].slice(0, 2).map(x.pers) }; });
+    return { hero: heroData(x), glance: glance, cards: cards, helps: helps, n: n };
+  }
+  function visual(x) {
+    var m = model(x), n = E(m.n), h = "";
+    h += '<section class="sec" id="rpg-glance"><h2>What to take from the assessment</h2><p class="lead">The findings describe ' + n + "'s performance on informal tasks during one session. They are useful for planning teaching and support.</p><div class=\"grid3\">" +
+      m.glance.map(function (g) { return '<div class="card tone-' + g.tone + '"><h3>' + g.title + "</h3><p>" + E(g.text) + "</p>" + (g.hint ? '<p class="hint">' + E(g.hint) + "</p>" : "") + "</div>"; }).join("") + "</div></section>";
+    h += '<section class="sec" id="rpg-pictures"><h2>Results in pictures</h2><p class="lead">What each task tested, why it was included and what ' + n + "'s results suggest. The bars show raw scores or timings from informal activities.</p><div class=\"grid2\">";
+    m.cards.forEach(function (c) {
+      h += '<div class="card tone-' + c.tone + '"><div class="cardhead"><div><div class="cat">' + E(c.cat) + "</div><h3>" + E(c.title) + '</h3></div><div class="big"><b>' + E(c.big[0]) + "</b><span>" + E(c.big[1]) + "</span></div></div>" +
+        '<div class="qa">' + c.qa.map(function (q) { return "<div><b>" + E(q[0]) + "</b><span>" + E(q[1]) + "</span></div>"; }).join("") + "</div>" +
+        '<div class="bars"><div class="t">' + E(c.barsTitle) + "</div>" + c.rows.map(rowHtml).join("") + "</div>" + '<div class="helps"><b>What helps</b> ' + E(c.helps) + "</div></div>";
     });
     h += "</div><p class=\"note\">Bars show raw results. Year groups describe the curriculum level of the material, not the child's age. Items with few trials give limited evidence.</p></section>";
-    var sp = r.support, cards = [["At school", "teal", sp.targeted], ["In lessons", "violet", sp.universal], ["At home", "amber", sp.home], ["At review", "teal", sp.monitoring]].filter(function (c) { return c[2] && c[2].length; });
-    if (cards.length) h += '<section class="sec" id="rpg-helps"><h2>What helps next</h2><p class="lead">Start with the priority and use the same practical supports in class and at home.</p><div class="grid2">' +
-      cards.map(function (c) { return '<div class="card tone-' + c[1] + '"><h3>' + c[0] + "</h3>" + c[2].slice(0, 2).map(function (t) { return "<p>" + E(x.pers(t)) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>" +
-      '<p class="note">When sharing with ' + E(n) + ", start with what they can do, then ask what helps them show what they know.</p></section>";
+    if (m.helps.length) h += '<section class="sec" id="rpg-helps"><h2>What helps next</h2><p class="lead">Start with the priority and use the same practical supports in class and at home.</p><div class="grid2">' +
+      m.helps.map(function (c) { return '<div class="card tone-' + c.tone + '"><h3>' + c.title + "</h3>" + c.items.map(function (t) { return "<p>" + E(t) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>" +
+      '<p class="note">When sharing with ' + n + ", start with what they can do, then ask what helps them show what they know.</p></section>";
     return h;
   }
 
-  function tiles(x) {
+  function tilesData(x) {
     var cand = [];
     Object.keys(x.SM).forEach(function (k) { var s = x.SM[k]; if (!s.attempted || !DESC[k] || s.attempted < 4) return; var p = null;
       if (s.kind === "open") p = s.points / (s.attempted * 2); else if (["span", "ran", "fluency", "letter", "numid"].indexOf(s.kind) < 0) p = s.correct / s.attempted;
       if (p != null) cand.push({ k: k, p: p, t: DESC[k][1] }); });
-    if (cand.length < 2) return "";
+    if (cand.length < 2) return null;
     cand.sort(function (a, b) { return b.p - a.p; }); var hi = cand[0], lo = cand[cand.length - 1];
-    return '<div class="hero-visual"><div class="hero-visual-title">Highest and lowest scores, of items attempted</div><div class="hero-pair"><div class="hero-tile"><span class="label">Highest</span><strong>' + Math.round(100 * hi.p) + '%</strong><small>' + E(hi.t) + '</small></div><div class="hero-tile"><span class="label">Lowest</span><strong>' + Math.round(100 * lo.p) + '%</strong><small>' + E(lo.t) + "</small></div></div></div>";
+    return { title: "Highest and lowest scores, of items attempted", tiles: [{ label: "Highest", value: Math.round(100 * hi.p) + "%", sub: hi.t }, { label: "Lowest", value: Math.round(100 * lo.p) + "%", sub: lo.t }] };
   }
-
+  function heroData(x) {
+    return { eyebrow: "POPS UK \u00b7 Educational psychology", title: x.name + (x.yearName ? " | " + x.yearName : "") + " assessment findings", intro: "A summary of what " + x.name + " did, what the results suggest and what helps. The full written report follows.",
+      meta: x.dateStr + (x.assessor ? " \u00b7 " + x.assessor : ""), tiles: tilesData(x) };
+  }
   function head(x) {
-    return '<header class="hero"><div class="hero-grid"><div><div class="eyebrow">POPS UK &middot; Educational psychology</div><h1>' + E(x.name) + (x.yearName ? " | " + E(x.yearName) : "") + ' assessment findings</h1><p class="intro">A summary of what ' + E(x.name) + " did, what the results suggest and what helps. The full written report follows.</p>" +
-      '<p class="meta">' + E(x.dateStr) + (x.assessor ? " &middot; " + E(x.assessor) : "") + '</p></div>' + tiles(x) + '</div><nav class="nav" aria-label="Report sections"><a href="#rpg-report">Full assessment report</a><a href="#rpg-glance">At a glance</a><a href="#rpg-pictures">Results in pictures</a><a href="#rpg-helps">What helps</a></nav></header>';
+    var d = heroData(x), t = d.tiles, tl = t ? '<div class="hero-visual"><div class="hero-visual-title">' + E(t.title) + '</div><div class="hero-pair">' + t.tiles.map(function (z) { return '<div class="hero-tile"><span class="label">' + E(z.label) + "</span><strong>" + E(z.value) + "</strong><small>" + E(z.sub) + "</small></div>"; }).join("") + "</div></div>" : "";
+    return '<header class="hero"><div class="hero-grid"><div><div class="eyebrow">' + E(d.eyebrow) + "</div><h1>" + E(d.title) + '</h1><p class="intro">' + E(d.intro) + '</p><p class="meta">' + E(d.meta) + "</p></div>" + tl + '</div><nav class="nav" aria-label="Report sections"><a href="#rpg-report">Full assessment report</a><a href="#rpg-glance">At a glance</a><a href="#rpg-pictures">Results in pictures</a><a href="#rpg-helps">What helps</a></nav></header>';
   }
-  function foot(x) { return '<div class="brand">Positive Outcomes Psychology Services Ltd &middot; POPS UK &middot; Educational psychology' + (x.email ? " &middot; " + E(x.email) : "") + "</div>"; }
+  function foot(x) { return '<div class="brand">Positive Outcomes Psychology Services &middot; POPS UK &middot; Educational psychology' + (x.email ? " &middot; " + E(x.email) : "") + "</div>"; }
 
   function page(x, reportHtml, rptCss) {
     return '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + E(x.name) + " | assessment findings</title><style>body{margin:0;background:#f3f7f6;padding:1rem}.wrap{max-width:72rem;margin:0 auto}" + CSS + rptCss + ".rptwrap{background:#fff;border:1px solid #d9e3e5;border-radius:.85rem;padding:1.2rem;margin-top:1rem}@media print{body{background:#fff;padding:0}}</style></head><body><div class=\"wrap rpg\">" + head(x) +
       '<section class="sec" id="rpg-report"><div class="rptwrap">' + reportHtml + "</div></section>" + visual(x) + foot(x) + "</div></body></html>";
   }
 
-  root.POPSRPT = { css: CSS, head: head, visual: visual, foot: foot, page: page, desc: DESC };
+  root.POPSRPT = { css: CSS, head: head, visual: visual, foot: foot, page: page, desc: DESC, model: model };
   if (typeof module !== "undefined" && module.exports) module.exports = root.POPSRPT;
 })(typeof window !== "undefined" ? window : globalThis);

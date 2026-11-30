@@ -1,5 +1,5 @@
 /* POPS Assess: pure scoring helpers (no DOM, no network). Loaded by assessor.html; also tested in Node.
-   (c) Positive Outcomes Psychology Services Ltd (POPS UK). */
+   (c) Positive Outcomes Psychology Services (POPS UK). */
 (function (root) {
   "use strict";
 

@@ -264,7 +264,9 @@
           <button id="rp-staff">Staff profile (1 page)</button>
           <button id="rp-parent">Parent summary</button>
           <button id="rp-child">About me (for the child)</button>
-          <button id="rp-school">School version (no family details)</button>
+          <button id="rp-school">School version (.html)</button>
+          <button id="rp-school-pdf">School version (PDF)</button>
+          <button id="rp-school-word">School version (Word)</button>
           <button id="rp-one">Copy one-line summary</button>
           <button id="rp-tone">Check wording</button>
           <button id="rp-big">Large text</button>
@@ -287,7 +289,7 @@
   </div>
 </main>
 <dialog id="m2dlg" style="max-width:640px;width:92vw;border:1px solid #9bb;border-radius:10px"><form method="dialog"><h3 style="margin-top:0">Second marking: spelling error types</h3><p class="muted">For a colleague to complete independently. The first marker's classification is hidden. Decide whether each wrong attempt would sound like the target word if read aloud.</p><table style="width:100%"><thead><tr><th align="left">Target</th><th align="left">Attempt</th><th align="left">Your mark</th></tr></thead><tbody id="m2list"></tbody></table><p id="m2res" class="muted"></p><div class="row"><button id="m2save" class="primary">Save marks</button><button id="m2close">Close</button></div></form></dialog>
-<footer class="noprint" style="text-align:center;padding:12px 16px 24px;color:#2b4057;font-size:.85rem">POPS Assess&trade; &copy; 2026 Positive Outcomes Psychology Services Ltd (POPS UK). All rights reserved. POPS Assess and the POPS UK logo are trademarks of Positive Outcomes Psychology Services Ltd.</footer>
+<footer class="noprint" style="text-align:center;padding:12px 16px 24px;color:#2b4057;font-size:.85rem">POPS Assess&trade; &copy; 2026 Positive Outcomes Psychology Services (POPS UK). All rights reserved. POPS Assess and the POPS UK logo are trademarks of Positive Outcomes Psychology Services.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -1939,7 +1941,7 @@ function buildReport() {
   html += `<h3>Sources for the approximate norms</h3><ul><li>England median words correct per minute, Years 1 to 6 by term: FFT Education Datalab and Fischer Family Trust reading fluency report (November 2024; 109,929 pupils, 2022 to 2024).</li><li>US oral reading fluency percentiles: Hasbrouck, J. and Tindal, G. (2017), An update to compiled ORF norms, Technical Report 1702, Behavioral Research and Teaching, University of Oregon. England Year = US grade + 1.</li><li>Digit span: approximate typical ranges from published developmental studies (for example Gathercole and colleagues; Dempster, 1981; a Spanish developmental study with mean forward span about 3.8 at age 5 and 4.2 at age 6). They differ by test and scoring and are not UK standardisation norms.</li></ul>`;
   const used = PLAN.filter(k => GRADED.includes(k) && SM[k].attempted).flatMap(k => Object.keys(SM[k].byLevel).map(l => [k, Number(l)])).map(([k, l]) => { const lv = LV(k, l); return lv ? [TESTS[k].title.replace(/ \(.*$/, ""), `Level ${l}`, lv.year_label, `${lv.age_from} to ${lv.age_to}`, lv.basis || ""] : null; }).filter(Boolean);
   if (used.length) html += table(["Activity", "Level", "Year", "Age", "Basis"], used);
-  html += `<div class="ft">Prepared by ${E(bio.assessor || user.display_name || "")}${user.practice ? ", " + E(user.practice) : ""}. POPS Assess&trade; assessment items and report format &copy; ${new Date().getFullYear()} Positive Outcomes Psychology Services Ltd (POPS UK). All rights reserved. POPS Assess and the POPS UK logo are trademarks of Positive Outcomes Psychology Services Ltd, used under licence. Informal assessment: not a standardised test.</div></div>`;
+  html += `<div class="ft">Prepared by ${E(bio.assessor || user.display_name || "")}${user.practice ? ", " + E(user.practice) : ""}. POPS Assess&trade; assessment items and report format &copy; ${new Date().getFullYear()} Positive Outcomes Psychology Services (POPS UK). All rights reserved. POPS Assess and the POPS UK logo are trademarks of Positive Outcomes Psychology Services, used under licence. Informal assessment: not a standardised test.</div></div>`;
   const ai = html.indexOf("<h2>Appendix"), main = ai < 0 ? html : html.slice(0, ai), rest = ai < 0 ? "" : html.slice(ai);
   $("report").innerHTML = personalise(main, firstName()) + rest;
   renderPage();
@@ -1961,8 +1963,8 @@ function renderPage() {
 $("rp-page").onclick = () => { try { const x = pageCtx(); download(new Blob([window.POPSRPT.page(x, $("report").innerHTML, RCSS)], { type: "text/html" }), reportBase() + "-illustrated.html"); } catch (e) { alert("The illustrated page could not be created: " + e.message); } };
 function viewDoc(kind) {
   try {
-    const x = pageCtx(), V = window.POPSVIEWS, b = getBio(), opt = { logo: REPORT_LOGO, footer: `Prepared by ${x.assessor || ""}${user.practice ? ", " + user.practice : ""}. Positive Outcomes Psychology Services Ltd (POPS UK). Informal assessment: not a standardised test or a diagnosis.` };
-    if (kind === "school") { const d = document.createElement("div"); d.innerHTML = $("report").innerHTML; d.querySelectorAll("[data-private]").forEach(e => e.remove()); download(new Blob([window.POPSRPT.page(x, d.innerHTML, RCSS)], { type: "text/html" }), reportBase() + "-school-version.html"); return; }
+    const x = pageCtx(), V = window.POPSVIEWS, b = getBio(), opt = { logo: REPORT_LOGO, footer: `Prepared by ${x.assessor || ""}${user.practice ? ", " + user.practice : ""}. Positive Outcomes Psychology Services (POPS UK). Informal assessment: not a standardised test or a diagnosis.` };
+    if (kind === "school") { const d = schoolRoot(); download(new Blob([window.POPSRPT.page(x, d.innerHTML, RCSS)], { type: "text/html" }), reportBase() + "-school-version.html"); return; }
     const body = V[kind](x), nm = { staff: "staff-profile", parent: "parent-summary", child: "about-me" }[kind];
     download(new Blob([V.doc(x.name + ": " + nm.replace("-", " "), body, opt)], { type: "text/html" }), reportBase() + "-" + nm + ".html");
   } catch (e) { alert("Could not create this page: " + e.message); }
@@ -2017,21 +2019,26 @@ $("report").addEventListener("input", () => { clearTimeout(repTimer); $("savesta
 $("rp-reset").onclick = () => { if (confirm("Rebuild the report? Any edits you made will be lost.")) { buildReport(); saveReport(); } };
 function reportBase() { const b = getBio(), nm = (b.first || "").trim() || S.child_ref, d = new Date(S.started_at || S.created_at).toISOString().slice(0, 10); return `${nm}-${S.child_ref !== nm ? S.child_ref + "-" : ""}POPS-Assess-report-${d}`.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-+/g, "-"); }
 $("rp-print").onclick = () => { const t = document.title; document.title = reportBase(); const back = () => { document.title = t; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); window.print(); };
-async function exportReport(kind, btn) {
+function schoolRoot() { const d = document.createElement("div"); d.innerHTML = $("report").innerHTML; d.querySelectorAll("[data-private]").forEach(e => e.remove()); return d; }
+async function exportReport(kind, btn, school) {
   if (!window.POPSEXPORT) { alert("The export module did not load. Please reload the page."); return; }
   const label = btn.textContent; btn.disabled = true; btn.textContent = "Creating…";
-  const b = getBio(), meta = { title: "Assessment report" + ((b.first || "").trim() ? ": " + b.first.trim() : ""), author: b.assessor || user.display_name || "" };
+  const b = getBio(), meta = { title: "Assessment report" + ((b.first || "").trim() ? ": " + b.first.trim() : "") + (school ? " (school version)" : ""), author: b.assessor || user.display_name || "" };
+  let opt = null; try { opt = { model: window.POPSRPT.model(pageCtx()) }; } catch (e) { console.warn("illustrated content skipped", e); }
+  const rootEl = school ? schoolRoot() : $("report"), suffix = school ? "-school-version" : "";
   try {
-    const blob = kind === "pdf" ? await POPSEXPORT.makePdf($("report"), meta) : await POPSEXPORT.makeDocx($("report"), meta);
-    download(blob, reportBase() + (kind === "pdf" ? ".pdf" : ".docx"));
+    const blob = kind === "pdf" ? await POPSEXPORT.makePdf(rootEl, meta, opt) : await POPSEXPORT.makeDocx(rootEl, meta, opt);
+    download(blob, reportBase() + suffix + (kind === "pdf" ? ".pdf" : ".docx"));
   } catch (e) {
-    if (kind === "word") { legacyWord(); alert("The .docx file could not be created here (" + e.message + "). A simpler Word file (.doc) was downloaded instead."); }
+    if (kind === "word") { legacyWord(school); alert("The .docx file could not be created here (" + e.message + "). A simpler Word file (.doc) was downloaded instead."); }
     else alert("The PDF could not be created here (" + e.message + "). Use Print…, then choose Save as PDF.");
   } finally { btn.disabled = false; btn.textContent = label; }
 }
-function legacyWord() { const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Assessment report</title><style>${RCSS}</style></head><body>${$("report").innerHTML}</body></html>`; download(new Blob(["\ufeff" + doc], { type: "application/msword" }), reportBase() + ".doc"); }
+function legacyWord(school) { const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Assessment report</title><style>${RCSS}</style></head><body>${school ? schoolRoot().innerHTML : $("report").innerHTML}</body></html>`; download(new Blob(["\ufeff" + doc], { type: "application/msword" }), reportBase() + (school ? "-school-version" : "") + ".doc"); }
 $("rp-pdf").onclick = e => exportReport("pdf", e.currentTarget);
 $("rp-word").onclick = e => exportReport("word", e.currentTarget);
+$("rp-school-pdf").onclick = e => exportReport("pdf", e.currentTarget, true);
+$("rp-school-word").onclick = e => exportReport("word", e.currentTarget, true);
 $("rp-copy").onclick = () => copyText($("report").innerText);
 $("rp-csv").onclick = () => {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
@@ -2043,7 +2050,7 @@ $("rp-csv").onclick = () => {
 
 /* ---------------- case file: questions, answers and report ---------------- */
 function qaSection() {
-  let html = `<h1 style="page-break-before:always">Questions and answers</h1><p class="note">Every item presented, the expected answer, what the child said or answered, and how it was marked. Item content is &copy; Positive Outcomes Psychology Services Ltd. Confidential: contains a child's assessment data.</p>`;
+  let html = `<h1 style="page-break-before:always">Questions and answers</h1><p class="note">Every item presented, the expected answer, what the child said or answered, and how it was marked. Item content is &copy; Positive Outcomes Psychology Services. Confidential: contains a child's assessment data.</p>`;
   PLAN.forEach(k => {
     const items = ITEMS[k] || [], rs = respFor(k); if (!rs.length) return;
     html += `<h2>${E(TESTS[k].title)}</h2>`;

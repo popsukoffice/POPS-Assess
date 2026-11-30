@@ -1,6 +1,6 @@
 /* POPS Assess: audience pages built from the same results: staff profile, parent summary, child "About me",
    action plan, "what this means" box, classroom examples, one-line summary, wording check.
-   (c) 2026 Positive Outcomes Psychology Services Ltd (POPS UK). Pure functions of the profile (no DOM). window.POPSVIEWS */
+   (c) 2026 Positive Outcomes Psychology Services (POPS UK). Pure functions of the profile (no DOM). window.POPSVIEWS */
 (function (root) {
   "use strict";
   var E = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };

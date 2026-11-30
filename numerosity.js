@@ -1,5 +1,5 @@
 /* POPS Assess: dot arrays for the numerosity activities (quick look and which-has-more).
-   (c) 2026 Positive Outcomes Psychology Services Ltd (POPS UK). Pure functions, no DOM, so they can be tested in Node.
+   (c) 2026 Positive Outcomes Psychology Services (POPS UK). Pure functions, no DOM, so they can be tested in Node.
    Layouts are generated from a seed with integer arithmetic and rejection sampling, so the child's screen and the assessor's
    preview draw exactly the same dots. Everything is in a 100 x 100 unit square. */
 (function (root) {

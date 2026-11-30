@@ -1,5 +1,5 @@
 /* POPS Assess: conclusions, implications and school support drafted from a child's profile.
-   (c) 2026 Positive Outcomes Psychology Services Ltd (POPS UK). Pure functions, no DOM, so it can be tested in Node.
+   (c) 2026 Positive Outcomes Psychology Services (POPS UK). Pure functions, no DOM, so it can be tested in Node.
    Everything it writes is a DRAFT for the educational psychologist to edit: it is cautious, hypothesis-led and never diagnostic.
 
    profile = {

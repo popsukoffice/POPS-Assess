@@ -1,5 +1,5 @@
 /* POPS Assess video link. Peer-to-peer WebRTC; Supabase is used only to pass the connection messages.
-   Nothing is recorded or stored. (c) Positive Outcomes Psychology Services Ltd. */
+   Nothing is recorded or stored. (c) Positive Outcomes Psychology Services. */
 (function (root) {
   "use strict";
   var DEFAULT_ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
