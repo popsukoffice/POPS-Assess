@@ -278,6 +278,7 @@
           <button class="bad" id="rp-del">Delete this session</button>
         </div>
         <p class="muted noprint" style="margin:0 0 8px">The report below is editable: click in it to change any wording before you print or download it. Rebuilding resets your edits.</p>
+        <div id="fmtnote" class="noprint card" hidden style="background:#fff0df;margin:0 0 8px"></div>
         <div id="rhead" class="rpg"></div>
         <div id="report" contenteditable="true" spellcheck="true"></div>
         <div id="rvis" class="rpg"></div>
@@ -1887,7 +1888,7 @@ function buildReport() {
   if (!S) return;
   const SM = {}; PLAN.forEach(k => { SM[k] = summarise(k); });
   const setup = S.setup || {}, date = new Date(S.started_at || S.created_at).toLocaleDateString("en-GB", { dateStyle: "long" }), bio = getBio();
-  let html = `<div class="rpt"><style>${RCSS}</style>`;
+  let html = `<div class="rpt" data-fmt="2"><style>${RCSS}</style>`;
   html += `<p style="text-align:left;margin:0 0 8pt"><img src="${REPORT_LOGO}" alt="Positive Outcomes Psychology Service" width="170" style="width:170px;height:auto"></p><h1>Full assessment report: ${E(firstName() || S.child_ref)}</h1><p class="sub">${E(user.practice || "Educational psychology")}: informal, curriculum-referenced activities. Confidential.</p>`;
   html += `<p>This report brings together everything recorded in ${E(firstName() || "the child")}'s remote assessment on ${E(date)}. It explains why the assessment was carried out, the conditions under which it took place, what ${E(firstName() || "the child")} was asked to do, what was achieved, and what the results suggest about strengths and difficulties. It ends with specific recommendations and accommodations.</p>`;
   const px = pageCtx(); html += `<div class="means"><b>In one line:</b> ${E(window.POPSVIEWS.oneLine(px))}</div>`;
@@ -1990,8 +1991,26 @@ async function saveReport() {
   savedNow(!error, "⚠ Report edits kept on this device only");
 }
 function loadOrBuildReport() {
-  const saved = (S.setup || {}).report_html;
-  if (saved) { $("report").innerHTML = saved; renderPage(); savedNow(true); $("savestat").textContent = "✓ Your saved report edits were restored"; } else buildReport();
+  const saved = (S.setup || {}).report_html, note = $("fmtnote"), prev = (S.setup || {}).report_html_prev;
+  note.hidden = true; note.replaceChildren();
+  if (saved) {
+    $("report").innerHTML = saved; renderPage(); savedNow(true); $("savestat").textContent = "✓ Your saved report edits were restored";
+    if (!/data-fmt="2"/.test(saved)) {
+      note.hidden = false;
+      note.append(h("p", { style: "margin:0 0 6px" }, "This report was created in the older format. You can rebuild it in the new format (numbered sections, action plan, pictures and the staff, parent and child pages) from the same recorded results. The older version is kept and can be restored."),
+        h("button", { class: "primary", on: { click: () => rebuildNewFormat() } }, "Rebuild in the new format"));
+    }
+  } else buildReport();
+  if (prev && /data-fmt="2"/.test($("report").innerHTML)) { note.hidden = false; note.append(h("button", { on: { click: () => restorePrev() } }, "Restore the older-format report")); }
+}
+async function rebuildNewFormat() {
+  if (!confirm("Rebuild this report in the new format? Your edits to the old report text are kept as an older version you can restore, but they will not appear in the new report.")) return;
+  S.setup = { ...S.setup, report_html_prev: S.setup.report_html }; buildReport(); await saveReport(); loadOrBuildReport();
+}
+async function restorePrev() {
+  const p = (S.setup || {}).report_html_prev; if (!p) return;
+  S.setup = { ...S.setup, report_html: p, report_html_prev: null }; const { error } = await sb.from("assess_sessions").update({ setup: S.setup }).eq("id", S.id);
+  if (error) alert("Could not restore: " + error.message); loadOrBuildReport();
 }
 $("report").addEventListener("input", () => { clearTimeout(repTimer); $("savestat").textContent = "Saving…"; repTimer = setTimeout(saveReport, 1500); });
 
